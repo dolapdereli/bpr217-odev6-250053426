@@ -1,0 +1,11 @@
+package okumagunlugu.depo;
+
+import okumagunlugu.model.Kitap;
+import java.io.IOException;
+import java.util.List;
+
+public interface KitapDeposu {
+    List<Kitap> yukle() throws IOException;
+    void kaydet(List<Kitap> kitaplar) throws IOException;
+    int getAtlananSatirSayisi();
+}
