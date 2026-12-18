@@ -1,0 +1,84 @@
+package okumagunlugu.servis;
+
+import okumagunlugu.model.Kitap;
+import okumagunlugu.model.OkumaDurumu;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Predicate;
+
+public class Kitaplik {
+    private final List<Kitap> kitaplar = new ArrayList<>();
+
+    public void kitaplariAyarla(List<Kitap> yeniKitaplar) {
+        kitaplar.clear();
+        kitaplar.addAll(yeniKitaplar);
+    }
+
+    public List<Kitap> getTumKitaplar() {
+        return Collections.unmodifiableList(kitaplar);
+    }
+
+    public void kitapEkle(Kitap kitap) {
+        for (Kitap k : kitaplar) {
+            if (k.getKod().equalsIgnoreCase(kitap.getKod())) {
+                throw new IllegalArgumentException("Bu koda sahip bir kitap zaten var: " + kitap.getKod());
+            }
+        }
+        kitaplar.add(kitap);
+    }
+
+    public void kitapSil(Kitap kitap) {
+        if (!kitaplar.remove(kitap)) {
+            throw new IllegalArgumentException("Silinecek kitap bulunamadı.");
+        }
+    }
+
+    public void oturumEkle(Kitap kitap, LocalDate tarih, int okunanSayfa) {
+        if (kitap == null) {
+            throw new IllegalArgumentException("Önce bir kitap seçmelisiniz.");
+        }
+        kitap.oturumEkle(tarih, okunanSayfa);
+    }
+
+    public void puanVer(Kitap kitap, int puan) {
+        if (kitap == null) {
+            throw new IllegalArgumentException("Önce bir kitap seçmelisiniz.");
+        }
+        kitap.puanVer(puan);
+    }
+
+    public List<Kitap> filtrele(Predicate<Kitap> kosul) {
+        List<Kitap> sonuc = new ArrayList<>();
+        for (Kitap k : kitaplar) {
+            if (kosul.test(k)) {
+                sonuc.add(k);
+            }
+        }
+        return sonuc;
+    }
+
+    public int getToplamKitapSayisi() {
+        return kitaplar.size();
+    }
+
+    public int getBitenKitapSayisi() {
+        int sayac = 0;
+        for (Kitap k : kitaplar) {
+            if (k.getDurum() == OkumaDurumu.BITTI) {
+                sayac++;
+            }
+        }
+        return sayac;
+    }
+
+    public int getToplamOkunanSayfa() {
+        int toplam = 0;
+        for (Kitap k : kitaplar) {
+            toplam += k.getToplamOkunanSayfa();
+        }
+        return toplam;
+    }
+}
