@@ -1,0 +1,143 @@
+package okumagunlugu.depo;
+
+import okumagunlugu.model.Kitap;
+import okumagunlugu.model.OkumaDurumu;
+import okumagunlugu.model.OkumaOturumu;
+import okumagunlugu.model.Tur;
+
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class CsvKitapDeposu implements KitapDeposu {
+    private final Path kitaplarYolu;
+    private final Path oturumlarYolu;
+    private int atlananSatirSayisi = 0;
+
+    public CsvKitapDeposu(String kitaplarYolu, String oturumlarYolu) {
+        this.kitaplarYolu = Paths.get(kitaplarYolu);
+        this.oturumlarYolu = Paths.get(oturumlarYolu);
+    }
+
+    @Override
+    public int getAtlananSatirSayisi() {
+        return atlananSatirSayisi;
+    }
+
+    @Override
+    public List<Kitap> yukle() throws IOException {
+        atlananSatirSayisi = 0;
+        Map<String, Kitap> kitapHaritasi = new LinkedHashMap<>();
+
+        if (Files.exists(kitaplarYolu)) {
+            List<String> satirlar = Files.readAllLines(kitaplarYolu, StandardCharsets.UTF_8);
+            for (int i = 0; i < satirlar.size(); i++) {
+                String satir = satirlar.get(i).trim();
+                if (satir.isEmpty() || (i == 0 && satir.toLowerCase().startsWith("kod;"))) {
+                    continue;
+                }
+                try {
+                    String[] p = satir.split(";", -1);
+                    if (p.length < 5) {
+                        atlananSatirSayisi++;
+                        continue;
+                    }
+                    String kod = p[0].trim();
+                    String baslik = p[1].trim();
+                    String yazar = p[2].trim();
+                    Tur tur = Tur.valueOf(p[3].trim());
+                    int sayfa = Integer.parseInt(p[4].trim());
+
+                    Kitap k = new Kitap(kod, baslik, yazar, tur, sayfa);
+                    if (p.length >= 6 && !p[5].isBlank()) {
+                        k.setDurumYukleme(OkumaDurumu.valueOf(p[5].trim()));
+                    }
+                    if (p.length >= 7 && !p[6].isBlank()) {
+                        k.setPuanYukleme(Integer.parseInt(p[6].trim()));
+                    }
+                    kitapHaritasi.put(kod, k);
+                } catch (Exception e) {
+                    atlananSatirSayisi++;
+                }
+            }
+        }
+
+        if (Files.exists(oturumlarYolu)) {
+            List<String> satirlar = Files.readAllLines(oturumlarYolu, StandardCharsets.UTF_8);
+            for (int i = 0; i < satirlar.size(); i++) {
+                String satir = satirlar.get(i).trim();
+                if (satir.isEmpty() || (i == 0 && satir.toLowerCase().startsWith("kod;"))) {
+                    continue;
+                }
+                try {
+                    String[] p = satir.split(";", -1);
+                    if (p.length < 3) {
+                        atlananSatirSayisi++;
+                        continue;
+                    }
+                    Kitap k = kitapHaritasi.get(p[0].trim());
+                    if (k == null) {
+                        atlananSatirSayisi++;
+                        continue;
+                    }
+                    LocalDate tarih = LocalDate.parse(p[1].trim());
+                    int okunan = Integer.parseInt(p[2].trim());
+                    k.oturumEkle(tarih, okunan);
+                } catch (Exception e) {
+                    atlananSatirSayisi++;
+                }
+            }
+        }
+
+        return new ArrayList<>(kitapHaritasi.values());
+    }
+
+    @Override
+    public void kaydet(List<Kitap> kitaplar) throws IOException {
+        if (kitaplarYolu.getParent() != null) {
+            Files.createDirectories(kitaplarYolu.getParent());
+        }
+        if (oturumlarYolu.getParent() != null) {
+            Files.createDirectories(oturumlarYolu.getParent());
+        }
+
+        try (BufferedWriter bw = Files.newBufferedWriter(kitaplarYolu, StandardCharsets.UTF_8)) {
+            bw.write("kod;baslik;yazar;tur;sayfaSayisi;durum;puan");
+            bw.newLine();
+            for (Kitap k : kitaplar) {
+                String puanStr = k.getPuan() == null ? "" : String.valueOf(k.getPuan());
+                bw.write(String.join(";",
+                        k.getKod(),
+                        k.getBaslik(),
+                        k.getYazar(),
+                        k.getTur().name(),
+                        String.valueOf(k.getSayfaSayisi()),
+                        k.getDurum().name(),
+                        puanStr));
+                bw.newLine();
+            }
+        }
+
+        try (BufferedWriter bw = Files.newBufferedWriter(oturumlarYolu, StandardCharsets.UTF_8)) {
+            bw.write("kod;tarih;okunanSayfa");
+            bw.newLine();
+            for (Kitap k : kitaplar) {
+                for (OkumaOturumu o : k.getOturumlar()) {
+                    bw.write(String.join(";",
+                            k.getKod(),
+                            o.getTarih().toString(),
+                            String.valueOf(o.getOkunanSayfa())));
+                    bw.newLine();
+                }
+            }
+        }
+    }
+}
