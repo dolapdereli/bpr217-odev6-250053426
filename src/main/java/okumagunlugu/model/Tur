@@ -1,0 +1,21 @@
+package okumagunlugu.model;
+
+public enum Tur {
+    ROMAN("Roman"),
+    BILIM_KURGU("Bilim Kurgu"),
+    TARIH("Tarih"),
+    KISISEL_GELISIM("Kişisel Gelişim"),
+    BILIM("Bilim"),
+    DIGER("Diğer");
+
+    private final String gorunenAd;
+
+    Tur(String gorunenAd) {
+        this.gorunenAd = gorunenAd;
+    }
+
+    @Override
+    public String toString() {
+        return gorunenAd;
+    }
+}
