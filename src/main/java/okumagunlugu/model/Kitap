@@ -1,0 +1,96 @@
+package okumagunlugu.model;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class Kitap {
+    private final String kod;
+    private String baslik;
+    private String yazar;
+    private Tur tur;
+    private int sayfaSayisi;
+    private OkumaDurumu durum;
+    private Integer puan;
+    private final List<OkumaOturumu> oturumlar = new ArrayList<>();
+
+    public Kitap(String kod, String baslik, String yazar, Tur tur, int sayfaSayisi) {
+        if (kod == null || kod.isBlank()) {
+            throw new IllegalArgumentException("Kitap kodu boş olamaz.");
+        }
+        if (baslik == null || baslik.isBlank()) {
+            throw new IllegalArgumentException("Kitap başlığı boş olamaz.");
+        }
+        if (yazar == null || yazar.isBlank()) {
+            throw new IllegalArgumentException("Yazar adı boş olamaz.");
+        }
+        if (tur == null) {
+            throw new IllegalArgumentException("Kitap türü seçilmelidir.");
+        }
+        if (sayfaSayisi <= 0) {
+            throw new IllegalArgumentException("Sayfa sayısı 0'dan büyük olmalıdır.");
+        }
+        this.kod = kod.trim();
+        this.baslik = baslik.trim();
+        this.yazar = yazar.trim();
+        this.tur = tur;
+        this.sayfaSayisi = sayfaSayisi;
+        this.durum = OkumaDurumu.OKUNMADI;
+        this.puan = null;
+    }
+
+    public void oturumEkle(LocalDate tarih, int okunanSayfa) {
+        OkumaOturumu oturum = new OkumaOturumu(tarih, okunanSayfa);
+        oturumlar.add(oturum);
+        durumuGuncelle();
+    }
+
+    public void durumuGuncelle() {
+        int toplam = getToplamOkunanSayfa();
+        if (toplam == 0) {
+            durum = OkumaDurumu.OKUNMADI;
+        } else if (toplam >= sayfaSayisi) {
+            durum = OkumaDurumu.BITTI;
+        } else {
+            durum = OkumaDurumu.OKUNUYOR;
+        }
+    }
+
+    public void puanVer(int yeniPuan) {
+        if (durum != OkumaDurumu.BITTI) {
+            throw new IllegalStateException("Yalnızca bitmiş kitaplara puan verilebilir.");
+        }
+        if (yeniPuan < 1 || yeniPuan > 5) {
+            throw new IllegalArgumentException("Puan 1 ile 5 arasında olmalıdır.");
+        }
+        this.puan = yeniPuan;
+    }
+
+    public int getToplamOkunanSayfa() {
+        int toplam = 0;
+        for (OkumaOturumu o : oturumlar) {
+            toplam += o.getOkunanSayfa();
+        }
+        return toplam;
+    }
+
+    public void setDurumYukleme(OkumaDurumu durum) {
+        this.durum = durum;
+    }
+
+    public void setPuanYukleme(Integer puan) {
+        this.puan = puan;
+    }
+
+    public String getKod() { return kod; }
+    public String getBaslik() { return baslik; }
+    public String getYazar() { return yazar; }
+    public Tur getTur() { return tur; }
+    public int getSayfaSayisi() { return sayfaSayisi; }
+    public OkumaDurumu getDurum() { return durum; }
+    public Integer getPuan() { return puan; }
+    public List<OkumaOturumu> getOturumlar() {
+        return Collections.unmodifiableList(oturumlar);
+    }
+}
